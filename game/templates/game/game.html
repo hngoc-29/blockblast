@@ -1,0 +1,414 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Block Blast - Addictive puzzle game">
+    <title>Block Blast - Puzzle Game</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Custom Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="{% static 'manifest.json' %}">
+    <meta name="theme-color" content="#8B5CF6">
+    
+    <style>
+        :root {
+            --color-primary: #8B5CF6;
+            --color-secondary: #EC4899;
+            --color-accent: #F59E0B;
+            --color-success: #10B981;
+            --color-grid: #1F2937;
+            --color-block: #6366F1;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        
+        h1, h2, h3, .title {
+            font-family: 'Fredoka', sans-serif;
+        }
+        
+        /* Animated gradient background */
+        .bg-animated {
+            background: linear-gradient(-45deg, #667eea, #764ba2, #f093fb, #4facfe);
+            background-size: 400% 400%;
+            animation: gradient 15s ease infinite;
+        }
+        
+        @keyframes gradient {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        
+        /* Game container */
+        .game-container {
+            backdrop-filter: blur(10px);
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            border-radius: 24px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+        
+        /* Canvas styling */
+        canvas {
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        
+        canvas:active {
+            transform: scale(0.98);
+        }
+        
+        /* Buttons */
+        .btn {
+            font-family: 'Fredoka', sans-serif;
+            padding: 12px 32px;
+            border-radius: 12px;
+            font-weight: 600;
+            transition: all 0.3s;
+            cursor: pointer;
+            border: none;
+            font-size: 16px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+        
+        .btn-primary:hover {
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.6);
+            transform: translateY(-2px);
+        }
+        
+        .btn-secondary {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            box-shadow: 0 4px 15px rgba(240, 147, 251, 0.4);
+        }
+        
+        .btn-secondary:hover {
+            box-shadow: 0 6px 20px rgba(240, 147, 251, 0.6);
+            transform: translateY(-2px);
+        }
+        
+        /* Score display */
+        .score-display {
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.1));
+            backdrop-filter: blur(10px);
+            border-radius: 16px;
+            padding: 16px 24px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+        }
+        
+        .score-number {
+            font-family: 'Fredoka', sans-serif;
+            font-size: 48px;
+            font-weight: 700;
+            color: white;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+        }
+        
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(5px);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .modal.active {
+            display: flex;
+        }
+        
+        .modal-content {
+            background: white;
+            border-radius: 24px;
+            padding: 40px;
+            max-width: 500px;
+            width: 90%;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+            animation: modalSlideIn 0.3s ease-out;
+        }
+        
+        @keyframes modalSlideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-50px) scale(0.9);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+        
+        /* Leaderboard */
+        .leaderboard-entry {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 12px 16px;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            transition: all 0.2s;
+        }
+        
+        .leaderboard-entry:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: translateX(4px);
+        }
+        
+        .rank-badge {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-family: 'Fredoka', sans-serif;
+        }
+        
+        .rank-1 { background: linear-gradient(135deg, #FFD700, #FFA500); }
+        .rank-2 { background: linear-gradient(135deg, #C0C0C0, #808080); }
+        .rank-3 { background: linear-gradient(135deg, #CD7F32, #8B4513); }
+        
+        /* Animations */
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .fade-in {
+            animation: fadeIn 0.5s ease-out;
+        }
+        
+        .slide-up {
+            animation: slideUp 0.5s ease-out;
+        }
+        
+        /* Responsive */
+        @media (max-width: 768px) {
+            .score-number {
+                font-size: 36px;
+            }
+            
+            canvas {
+                max-width: 100%;
+            }
+        }
+        
+        /* Loading spinner */
+        .spinner {
+            border: 4px solid rgba(255, 255, 255, 0.3);
+            border-top: 4px solid white;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="bg-animated">
+    <!-- Main Container -->
+    <div class="min-h-screen flex items-center justify-center p-4">
+        <div class="game-container p-8 max-w-6xl w-full">
+            <!-- Header -->
+            <div class="text-center mb-8">
+                <h1 class="text-5xl md:text-6xl font-bold text-white mb-2 title">Block Blast</h1>
+                <p class="text-white text-opacity-80">Place blocks, clear lines, chase combos!</p>
+            </div>
+            
+            <!-- User Info -->
+            <div class="flex justify-between items-center mb-6" id="userInfo">
+                <div class="text-white">
+                    <span id="username">Not logged in</span>
+                </div>
+                <div class="flex gap-2">
+                    <button id="loginBtn" class="btn btn-primary text-sm">Login</button>
+                    <button id="registerBtn" class="btn btn-secondary text-sm">Register</button>
+                    <button id="logoutBtn" class="btn btn-primary text-sm" style="display: none;">Logout</button>
+                </div>
+            </div>
+            
+            <!-- Game Area -->
+            <div class="flex flex-col lg:flex-row gap-8">
+                <!-- Left Panel - Game Canvas -->
+                <div class="flex-1">
+                    <!-- Score Display -->
+                    <div class="score-display mb-4 text-center">
+                        <div class="text-white text-opacity-80 text-sm mb-1">SCORE</div>
+                        <div class="score-number" id="scoreDisplay">0</div>
+                        <div class="flex justify-center gap-4 mt-3 text-white text-sm">
+                            <div>Combo: <span id="comboDisplay" class="font-bold">0</span></div>
+                            <div>Lines: <span id="linesDisplay" class="font-bold">0</span></div>
+                        </div>
+                    </div>
+                    
+                    <!-- Canvas -->
+                    <div class="flex justify-center">
+                        <canvas id="gameCanvas" width="600" height="600"></canvas>
+                    </div>
+                    
+                    <!-- Game Controls -->
+                    <div class="flex justify-center gap-4 mt-6">
+                        <button id="newGameBtn" class="btn btn-primary">New Game</button>
+                        <button id="dailyChallengeBtn" class="btn btn-secondary">Daily Challenge</button>
+                    </div>
+                </div>
+                
+                <!-- Right Panel - Leaderboard & Stats -->
+                <div class="lg:w-80">
+                    <!-- Tabs -->
+                    <div class="flex gap-2 mb-4">
+                        <button class="tab-btn btn btn-primary flex-1 text-sm" data-tab="leaderboard">Leaderboard</button>
+                        <button class="tab-btn btn btn-secondary flex-1 text-sm" data-tab="profile">Profile</button>
+                    </div>
+                    
+                    <!-- Leaderboard Tab -->
+                    <div id="leaderboardTab" class="tab-content">
+                        <div class="flex gap-2 mb-4">
+                            <button class="leaderboard-type btn btn-primary flex-1 text-xs" data-type="global">Global</button>
+                            <button class="leaderboard-type btn btn-secondary flex-1 text-xs" data-type="daily">Daily</button>
+                            <button class="leaderboard-type btn btn-secondary flex-1 text-xs" data-type="weekly">Weekly</button>
+                        </div>
+                        <div id="leaderboardList" class="max-h-96 overflow-y-auto">
+                            <div class="flex justify-center py-8">
+                                <div class="spinner"></div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Profile Tab -->
+                    <div id="profileTab" class="tab-content" style="display: none;">
+                        <div id="profileContent" class="text-white">
+                            <p class="text-center py-8 text-white text-opacity-60">Login to view your profile</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Login Modal -->
+    <div id="loginModal" class="modal">
+        <div class="modal-content">
+            <h2 class="text-3xl font-bold mb-6 title text-gray-800">Login</h2>
+            <form id="loginForm">
+                <div class="mb-4">
+                    <label class="block text-gray-700 font-semibold mb-2">Username</label>
+                    <input type="text" id="loginUsername" class="w-full px-4 py-3 rounded-lg border-2 border-gray-300 focus:border-purple-500 focus:outline-none" required>
+                </div>
+                <div class="mb-6">
+                    <label class="block text-gray-700 font-semibold mb-2">Password</label>
+                    <input type="password" id="loginPassword" class="w-full px-4 py-3 rounded-lg border-2 border-gray-300 focus:border-purple-500 focus:outline-none" required>
+                </div>
+                <div class="flex gap-3">
+                    <button type="submit" class="btn btn-primary flex-1">Login</button>
+                    <button type="button" class="btn btn-secondary flex-1" onclick="closeModal('loginModal')">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Register Modal -->
+    <div id="registerModal" class="modal">
+        <div class="modal-content">
+            <h2 class="text-3xl font-bold mb-6 title text-gray-800">Register</h2>
+            <form id="registerForm">
+                <div class="mb-4">
+                    <label class="block text-gray-700 font-semibold mb-2">Username</label>
+                    <input type="text" id="registerUsername" class="w-full px-4 py-3 rounded-lg border-2 border-gray-300 focus:border-purple-500 focus:outline-none" required>
+                </div>
+                <div class="mb-6">
+                    <label class="block text-gray-700 font-semibold mb-2">Password</label>
+                    <input type="password" id="registerPassword" class="w-full px-4 py-3 rounded-lg border-2 border-gray-300 focus:border-purple-500 focus:outline-none" required>
+                </div>
+                <div class="flex gap-3">
+                    <button type="submit" class="btn btn-primary flex-1">Register</button>
+                    <button type="button" class="btn btn-secondary flex-1" onclick="closeModal('registerModal')">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Game Over Modal -->
+    <div id="gameOverModal" class="modal">
+        <div class="modal-content text-center">
+            <h2 class="text-4xl font-bold mb-4 title text-gray-800">Game Over!</h2>
+            <div class="mb-6">
+                <div class="text-6xl font-bold text-purple-600 mb-2" id="finalScore">0</div>
+                <div class="text-gray-600">Final Score</div>
+            </div>
+            <div class="grid grid-cols-2 gap-4 mb-6 text-sm">
+                <div class="bg-gray-100 rounded-lg p-3">
+                    <div class="text-gray-600">Max Combo</div>
+                    <div class="text-2xl font-bold text-purple-600" id="finalCombo">0</div>
+                </div>
+                <div class="bg-gray-100 rounded-lg p-3">
+                    <div class="text-gray-600">Lines Cleared</div>
+                    <div class="text-2xl font-bold text-purple-600" id="finalLines">0</div>
+                </div>
+            </div>
+            <div id="rankDisplay" class="mb-6 text-lg font-semibold text-gray-700"></div>
+            <div class="flex gap-3">
+                <button onclick="startNewGame()" class="btn btn-primary flex-1">New Game</button>
+                <button onclick="closeModal('gameOverModal')" class="btn btn-secondary flex-1">Close</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Scripts -->
+    <script src="{% static 'js/game.js' %}"></script>
+    <script src="{% static 'js/ui.js' %}"></script>
+</body>
+</html>
